@@ -27,6 +27,7 @@ export class Atelier extends DCLogic {
     const reprise = pas.get();
     const liste = await this.lister();
     if (reprise && liste.some((f) => f.id === reprise)) await this.ouvrirJeu(reprise);
+    await this.ouvrirModele(liste);
     this.setState({ pret: true });
     this.enligne = import('../enligne.js');
     try { const cloud = await this.enligne, compte = await cloud.session(); if (compte) await this.entrer(compte); } catch { this.setState({ ligneErr: true }); }
@@ -60,7 +61,13 @@ export class Atelier extends DCLogic {
     try { await local.ecrire(fiche, p); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { this.setState({ sansGarde: true }); }
     this.setState((s) => ({ fiches: [fiche, ...s.fiches] })); this.versLigne(fiche, p); return [fiche, p];
   }
-  async creerEtOuvrir(projet) { try { const [f, p] = await this.creer(projet); this.ouvrir(f, p, null); pas.set(f.id); } catch (e) { this.setState({ note: e.message }); } }
+  // Lien ?modele=lune : ajoute un jeu tout prêt dans « Mes jeux », une seule fois
+  async ouvrirModele(liste) {
+    const nom = new URLSearchParams(location.search).get('modele'); if (!nom || !/^[a-z0-9-]+$/.test(nom)) return;
+    history.replaceState(null, '', location.pathname); const deja = liste.find((f) => f.modele === nom); if (deja) { await this.ouvrirJeu(deja.id); return; }
+    try { const r = await fetch('modeles/' + nom + '.json'); if (!r.ok) throw new Error(); await this.creerEtOuvrir((await r.json()).projet, { modele: nom }); } catch { this.setState({ note: 'Ce jeu tout prêt est introuvable.' }); }
+  }
+  async creerEtOuvrir(projet, extra) { try { const [f, p] = await this.creer(projet, extra); this.ouvrir(f, p, null); pas.set(f.id); } catch (e) { this.setState({ note: e.message }); } }
 
   resume(p) { const l = p.levels[0]; return { title: p.title, cards: p.cards.length, levels: p.levels.length, a: p.cards[Math.min(6, p.cards.length - 1)].a, img: p.cards[0].img && p.cards[0].img.length < 3e5 ? p.cards[0].img : '', dark: (p.fams.find((f) => f.id === l.fam) || p.fams[0]).dark, owner: this.state.compte ? this.state.compte.id : '' }; }
 
