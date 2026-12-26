@@ -1,0 +1,17 @@
+import { charger, manquants } from './aide.mjs';
+const mkC=(C)=>{const c=new C();c.state={...c.state,easy:false};return c};
+const X=charger();
+let bad=0;const ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b)){bad++;console.log('KO',n,a,'attendu',b)}};
+const V=o=>X.make({id:0,name:'x',type:'Créature',sub:'Créature',fam:'Neutre',cost:2,pip:0,atk:2,life:2,spd:3,kw:[],abs:[],a:1,rar:1,...o});
+const G=(r,mine,foe)=>{const g=X.newGame({cards:X.CARDS,decks:X.DECKS,levels:X.LEVELS,rules:{...X.RULES,first:'me',...r}},0,X.DECKS[0].list);g.P[0].field=mine.map(([i,o])=>({...V(o),slot:i}));g.P[1].field=foe.map(([i,o])=>({...V(o),slot:i}));return g};
+const three=[[2,{name:'c',spd:1}],[0,{name:'a',spd:2}],[1,{name:'b',spd:9}]],ord=(r,lots)=>{const g=G(r,three,[]);if(lots)g.lots=lots;g.att=g.P[0].field.map(c=>c.u);X.combat(g,0);return g.q.filter(o=>o.k==='lunge').map(o=>g.P[0].field.find(c=>c.u===o.a).name).join('')};
+ok('vitesse',ord({order:'speed'}),'bac');ok('gauche',ord({order:'left'}),'abc');ok('tirage',ord({order:'draw'},[2,0,1,3,4]),'cab');
+const tie=G({order:'speed'},[[3,{name:'d'}],[1,{name:'e'}]],[]);ok('égalité',X.inOrder(tie,tie.P[0].field.map(c=>c.u)),[tie.P[0].field[1].u,tie.P[0].field[0].u]);
+const cl=(r,a,b)=>{const g=G(r,[[0,a]],[[0,b]]);X.clash(g,0,g.P[0].field[0].u,g.P[1].field[0].u);return[g.P[0].field[0].dmg,g.P[1].field[0].dmg]};
+ok('rapide tue sans riposte',cl({},{spd:5},{}),[0,2]);ok('lente tombe avant',cl({},{spd:1},{}),[2,0]);ok('égales',cl({},{},{}),[2,2]);ok('rapide ne tue pas',cl({},{spd:5},{life:5}),[2,2]);ok('lente survit',cl({},{spd:1,life:5},{}),[2,2]);
+ok('sans première frappe',cl({quick:false},{spd:5},{}),[2,2]);ok('sans vitesse',cl({order:'left'},{spd:5},{}),[2,2]);
+const eq=G({},[[0,{spd:3}]],[]).P[0].field[0];eq.eq=[{spd:2,atk:0,life:0}];ok('objet',X.speed(eq),5);
+let f=0;for(let i=0;i<4000;i++)f+=G({first:'draw'},[],[]).first;ok('pile ou face',Math.abs(f/4000-.5)<.04,true);
+const L=Array(5).fill(0);for(let i=0;i<5000;i++)L[G({order:'draw'},[],[]).lots[0]]++;ok('places égales',L.every(n=>Math.abs(n-1000)<150),true);
+ok('adversaire commence',(()=>{const g=G({first:'foe'},[],[]);let k=0;while(g.busy&&k++<200){X.tick(g);if(!g.q.length)g.busy=false}return[g.who,g.turn]})(),[0,2]);
+console.log(bad?'KO '+bad:'ordre OK');
