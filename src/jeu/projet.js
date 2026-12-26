@@ -65,3 +65,16 @@ export function jeuVide() {
     decks: [{ id: 1, back: 'gold', name: 'Deck du joueur', list: { 1: 7, 2: 7, 5: 3, 6: 3, 9: 2, 11: 3, 12: 2, 13: 3 } }, { id: 2, back: 'leaf', name: 'Deck de l’adversaire', list: { 1: 6, 2: 6, 5: 2, 6: 2, 11: 3, 12: 1, 13: 3 } }],
   };
 }
+
+// Donne à un jeu déjà créé les images arrivées depuis dans son modèle. Ce que l'auteur a choisi lui-même ne bouge pas.
+export function ajouterImages(s, modele) {
+  const du = (liste, x) => (liste || []).find((y) => y.id === x.id) || {}, img = (x, y) => (!x.img && y.img && x.a === y.a ? { ...x, img: y.img } : x);
+  return {
+    cards: s.cards.map((c) => img(c, du(modele.cards, c))),
+    decks: s.decks.map((d) => { const m = du(modele.decks, d); return !d.backImg && m.backImg && d.back === m.fond ? { ...d, back: 'mine', backImg: m.backImg } : d; }),
+    levels: s.levels.map((l) => {
+      const m = du(modele.levels, l), n = img(l, m), b = l.board || {}, f = m.board || {}, vues = (m.cine && m.cine.slides) || [];
+      return { ...n, board: !b.img && f.img && b.bg === f.fond ? { ...b, bg: 'mine', img: f.img } : l.board, cine: l.cine && l.cine.slides ? { ...l.cine, slides: l.cine.slides.map((d) => img(d, vues.find((v) => v.text === d.text) || {})) } : l.cine };
+    }),
+  };
+}

@@ -2,7 +2,7 @@
 import { DCLogic } from './moteur-affichage.js';
 import * as local from '../stockage.js';
 import { fill } from '../jeu/moteur.js';
-import { PROJET, jeuExemple, jeuVide, lireParties, lireProjet, packParties, packProjet, reserveIds } from '../jeu/projet.js';
+import { PROJET, ajouterImages, jeuExemple, jeuVide, lireParties, lireProjet, packParties, packProjet, reserveIds } from '../jeu/projet.js';
 import { ficheAuteur, nomFichier, pageDuJeu, telecharger } from '../partage.js';
 
 const memo = { lire: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch { /* navigation privée */ } } };
@@ -64,8 +64,15 @@ export class Atelier extends DCLogic {
   // Lien ?modele=lune : ajoute un jeu tout prêt dans « Mes jeux », une seule fois
   async ouvrirModele(liste) {
     const nom = new URLSearchParams(location.search).get('modele'); if (!nom || !/^[a-z0-9-]+$/.test(nom)) return;
-    history.replaceState(null, '', location.pathname); const deja = liste.find((f) => f.modele === nom); if (deja) { await this.ouvrirJeu(deja.id); return; }
-    try { const r = await fetch('modeles/' + nom + '.json'); if (!r.ok) throw new Error(); await this.creerEtOuvrir((await r.json()).projet, { modele: nom }); } catch { this.setState({ note: 'Ce jeu tout prêt est introuvable.' }); }
+    history.replaceState(null, '', location.pathname); const deja = liste.find((f) => f.modele === nom);
+    try {
+      const r = await fetch('modeles/' + nom + '.json'); if (!r.ok) throw new Error(); const { projet } = await r.json();
+      if (deja) {
+        await this.ouvrirJeu(deja.id);
+        // après l'affichage du jeu, pour que ces images soient vues comme un changement et enregistrées
+        this.setState({}, () => this.setState((s) => { const n = ajouterImages(s, projet); return Object.keys(n).some((k) => JSON.stringify(n[k]) !== JSON.stringify(s[k])) ? n : null; }));
+      } else await this.creerEtOuvrir(projet, { modele: nom });
+    } catch { this.setState({ note: 'Ce jeu tout prêt est introuvable.' }); }
   }
   async creerEtOuvrir(projet, extra) { try { const [f, p] = await this.creer(projet, extra); this.ouvrir(f, p, null); pas.set(f.id); } catch (e) { this.setState({ note: e.message }); } }
 

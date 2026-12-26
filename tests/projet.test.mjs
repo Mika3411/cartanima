@@ -21,4 +21,7 @@ for (const [nom, p0] of [['exemple', X.jeuExemple()], ['vide', X.jeuVide()]]) {
 // fichiers abîmés ou douteux
 for (const x of [null, 3, [], {}, { cards: [] }, { ...X.packProjet(base), cards: [{ id: 'x' }] }, { ...X.packProjet(base), rules: 3 }, { ...X.packProjet(base), levels: [null] }]) ok(rate(x), 'accepté à tort');
 { const p = copie(X.packProjet(base)); p.cards[0].img = 'https://mal.example/x.png'; p.decks[0].list[99999] = 4; p.levels[0].deck = 777; const r = X.lireProjet(p, base); ok(!r.cards[0].img && !r.decks[0].list[99999] && r.levels[0].deck === r.decks[0].id, 'nettoyage'); }
+// un jeu déjà créé reçoit les images de son modèle, sans toucher à celles de l'auteur
+{ const p = X.lireProjet(copie(X.packProjet(base)), base), m = copie(X.packProjet(p)); m.cards.forEach((c) => { c.img = 'images/x.webp'; }); m.levels[0].board = { ...m.levels[0].board, fond: m.levels[0].board.bg, bg: 'mine', img: 'images/p.webp' }; m.decks[0].fond = m.decks[0].back; m.decks[0].back = 'mine'; m.decks[0].backImg = 'images/d.webp';
+  p.cards[0].img = 'data:image/png;base64,AA'; const r = X.ajouterImages(p, m); ok(r.cards[0].img.startsWith('data:') && r.cards[1].img === 'images/x.webp' && r.levels[0].board.img === 'images/p.webp' && r.decks[0].backImg === 'images/d.webp', 'images du modèle'); }
 console.log('projet OK');

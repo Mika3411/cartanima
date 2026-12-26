@@ -75,6 +75,13 @@ const levels = [
     [vue(6, 'Ombre', 'Dame Hulotte ouvre ses ailes. La Lune remonte dans le ciel.'), vue(33, 'Forêt', 'Dans le bois, tout le monde retrouve son chemin.', 'pan'), vue(41, 'Forêt', 'Et depuis cette nuit, Dame Hulotte n’est plus jamais seule.', 'fade')]),
 ];
 
+// Les images du jeu, si elles sont là. « fond » garde l'ancien choix, pour compléter les jeux déjà créés.
+const image = (sorte, n) => { const f = `images/lune-${sorte}-${String(n).padStart(2, '0')}.webp`; return fs.existsSync(new URL('../public/' + f, import.meta.url)) ? f : ''; };
+let vues = 0;
+cards.forEach((c, i) => { c.img = image('carte', i + 1); });
+decks.forEach((d, i) => { const f = image('dos', i + 1); if (f) Object.assign(d, { fond: d.back, back: 'mine', backImg: f }); });
+levels.forEach((l, i) => { l.img = image('adversaire', i + 1); const f = image('plateau', i + 1); if (f) Object.assign(l.board, { fond: l.board.bg, bg: 'mine', img: f }); l.cine.slides.forEach((d) => { d.img = image('cinematique', ++vues); }); });
+
 const noms = { Feu: 'Braises', Forêt: 'Bois', Eau: 'Marée', Ombre: 'Nuit' };
 const projet = { title: 'Qui a volé la Lune ?', cards, decks, levels, rules: { ...RULES, net: false }, fams: FAMS.map((f) => ({ ...f, name: noms[f.id] || f.name })), kinds: KINDS, aff: AFF, fonts: { name: 'fredoka', text: 'inter' }, easy: true };
 fs.writeFileSync(new URL('../public/modeles/lune.json', import.meta.url), JSON.stringify({ app: 'cartanima', version: 1, projet }));
