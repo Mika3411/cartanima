@@ -1,6 +1,6 @@
-// Essai complet dans un vrai navigateur, avec un faux serveur de comptes. Usage : node tests/navigateur.cjs [largeur] [hauteur]
+// Essai complet dans un vrai navigateur, avec un faux serveur de comptes. Usage : node tests/navigateur.cjs [largeur] [hauteur] [adresse]
 const { chromium } = require('playwright'), fs = require('fs');
-const W = +process.argv[2] || 1280, H = +process.argv[3] || 900, U = 'http://127.0.0.1:4180/', UID = '11111111-2222-3333-4444-555555555555';
+const W = +process.argv[2] || 1280, H = +process.argv[3] || 900, U = process.argv[4] || 'http://127.0.0.1:4180/', UID = '11111111-2222-3333-4444-555555555555';
 const ok = (a, m) => { if (!a) throw Error('RATÉ : ' + m); console.log('ok', m); };
 const disque = new Map(); // le faux stockage en ligne
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'), user = { id: UID, email: 'essai@exemple.fr', aud: 'authenticated', role: 'authenticated', user_metadata: { name: 'Essai' }, identities: [{}] };
