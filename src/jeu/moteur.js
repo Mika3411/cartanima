@@ -16,7 +16,7 @@ const mix = (hex, to, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.s
 const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
 // Toutes les teintes d'une famille à partir d'une couleur, assez foncée pour lire du blanc dessus
 const tint = (hex) => { let dark = hex; while (lum(dark) > 0.17) dark = mix(dark, '#000000', 0.08); return { dark, pale: mix(dark, '#ffffff', 0.88), sky: mix(dark, '#ffffff', 0.58), sun: '#fff1b8', table: mix(dark, '#000000', 0.25) }; };
-const KW = { Vol: 'seul Vol peut l’attaquer ou la bloquer', Rapide: 'agit tout de suite', Vigilant: 'attaque sans se fatiguer', Écrase: 'le surplus de dégâts passe', Poison: 'détruit ce qu’elle blesse', Vampire: 'ses dégâts te soignent' };
+const KW = { Vol: 'seul Vol peut l’attaquer ou la bloquer', Rapide: 'agit tout de suite', Vigilant: 'attaque sans se fatiguer, et garde les places à côté d’elle', Écrase: 'le surplus de dégâts passe', Poison: 'détruit ce qu’elle blesse', Vampire: 'ses dégâts te soignent' };
 const WHEN = { play: 'Arrivée', attack: 'Attaque', hurt: 'Blessée', kill: 'Détruit une créature', death: 'Mort', turn: 'Chaque tour' };
 const COND = { none: '', crea3: 'si tu as 3 créatures, ', fam: 'si tu as une autre carte de sa famille, ', late: 'si tu as 5 terrains, ', side: 'si elle a une voisine, ', alone: 'si elle n’a pas de voisine, ', foe3: 'si l’adversaire a 3 créatures, ' };
 const s1 = (n) => (n > 1 ? 's' : '');
@@ -50,7 +50,7 @@ const abText = (c, a, m) => up1((c.type === 'Sort' ? '' : WHEN[a.when] + ' : ') 
 const strikeText = (c) => { const k = S(c), l = []; if (k.way !== 'normal') l.push(WAYT[k.way] + onlyText(k.only) + (k.face ? ', et l’adversaire' : '') + (k.back ? '' : ', sans riposte')); if (k.hits > 1) l.push(k.hits + ' coups par attaque'); if (k.mana) l.push('Attaquer coûte ' + k.mana + ' mana'); return l; };
 const guardText = (k) => 'Protège ' + { side: 'ses voisines', all: 'tes créatures', self: 'elle-même', me: 'ta pioche' }[k.who] + (k.who === 'me' ? '' : onlyText(k.only)) + ' : ' + { less: '−' + k.n + ' dégât' + s1(k.n), take: 'prend les coups', none: 'aucun dégât' }[k.how];
 const cardLines = (c, m) => [c.kw.join(', '), ...(c.type === 'Créature' ? [...strikeText(c), ...(c.guard || []).map(guardText)].map((x) => x + '.') : []), ...c.abs.map((a) => abText(c, a, m))].filter(Boolean);
-const cardText = (c, m, fname, nrj) => (c.type === 'Terrain' ? nrj === 'none' ? 'Sans effet : ce jeu est sans mana.' : nrj === 'mana' ? 'Donne 1 mana, puis 1 mana de plus à chaque tour.' : 'Donne 1 énergie ' + (fname || c.fam) + ' par tour.' : cardLines(c, m).join('\n'));
+const cardText = (c, m, fname, nrj) => (c.type === 'Terrain' ? nrj === 'none' ? 'Sans effet : ce jeu est sans mana.' : [nrj === 'mana' ? 'Donne 1 mana à chaque tour.' : 'Donne 1 énergie ' + (fname || c.fam) + ' par tour.', ...cardLines(c, m)].join('\n') : cardLines(c, m).join('\n'));
 const act = (d, n = 1, only = '') => { const [a, to = ''] = d.split('-'); return { do: a, to, only, n }; };
 const ab = (when, d, n = 1, cond = 'none', ...more) => ({ when, cond, acts: [act(d, n), ...more] });
 const SUB = {'Bête': [5, 13, 14, 17, 18, 20, 22], 'Esprit': [7, 8, 11, 12, 23], 'Guerrier': [6, 24, 26]};
@@ -61,7 +61,7 @@ const FX = { list: [], tint: '', size: 'm', go: 'lunge' };
 const fxOf = (c) => ({ ...FX, ...((c && c.fx) || {}) });
 const CARDFX = { 5: ['flame'], 6: ['claw', 'flame'], 7: ['flame', 'wave'], 8: ['boom', 'flame', 'quake'], 9: ['flame', 'boom'], 11: ['smoke'], 12: ['wave', 'quake'], 13: ['claw'], 14: ['leaf', 'wave'], 17: ['bolt', 'water'], 18: ['water', 'claw'], 20: ['water'], 22: ['claw', 'smoke'], 23: ['soul', 'smoke'], 24: ['claw'], 25: ['soul', 'smoke'], 26: ['bolt', 'soul', 'quake'] };
 const CARDS = [
-  [1, 'Terre de braise', 'Terrain', 'Feu', 0, 0, 0, 0, [], [], 8, 1], [2, 'Vieille forêt', 'Terrain', 'Forêt', 0, 0, 0, 0, [], [], 9, 1], [3, 'Rivage calme', 'Terrain', 'Eau', 0, 0, 0, 0, [], [], 10, 1], [4, 'Marais sombre', 'Terrain', 'Ombre', 0, 0, 0, 0, [], [], 11, 1],
+  [1, 'Terre de braise', 'Terrain', 'Feu', 0, 0, 0, 0, [], [ab('play', 'dmg-rand', 1)], 8, 1], [2, 'Vieille forêt', 'Terrain', 'Forêt', 0, 0, 0, 0, [], [ab('play', 'gain', 1)], 9, 1], [3, 'Rivage calme', 'Terrain', 'Eau', 0, 0, 0, 0, [], [ab('play', 'shield-choice', 1)], 10, 1], [4, 'Marais sombre', 'Terrain', 'Ombre', 0, 0, 0, 0, [], [ab('play', 'drain-foe', 1)], 11, 1],
   [5, 'Renard de feu', 'Créature', 'Feu', 1, 1, 2, 1, ['Rapide'], [], 12, 1], [6, 'Chevalier de braise', 'Créature', 'Feu', 3, 1, 3, 3, ['Vigilant'], [], 1, 1],
   [7, 'Phénix', 'Créature', 'Feu', 5, 2, 4, 3, ['Vol'], [ab('death', 'dmg-foe', 2, 'none', act('draw', 1))], 13, 2], [8, 'Volcan vivant', 'Créature', 'Feu', 6, 2, 5, 6, [], [ab('turn', 'dmg-all', 1)], 0, 3],
   [9, 'Boule de feu', 'Sort', 'Feu', 2, 1, 0, 0, ['Rapide'], [ab('play', 'dmg-choice', 3)], 14, 1], [10, 'Forge éternelle', 'Enchantement', 'Feu', 3, 1, 0, 0, [], [ab('turn', 'boost-all', 1, 'crea3')], 15, 2],
@@ -92,19 +92,20 @@ const LEVELS = [
   { id: 4, name: 'La tour des ombres', foe: 'Le Roi des Ombres', fam: 'Ombre', a: 24, deck: 5, diff: 'Difficile', special: 'head', prize: 26, grow: 4, loot: { mode: 'none', n: 2, from: 'all', odds: ODDS }, cine: { on: true, kind: 'slides', slides: [slide(24, 'Ombre', 'La couronne tombe et se brise.', 'shake'), slide(9, 'Forêt', 'La lumière revient sur les quatre royaumes.', 'fade')] }, board: { bg: 'crypt', shape: 'zig' }, music: 'dark', before: 'Tu es venu jusqu’ici ? Alors joue ta dernière carte.', after: 'Non ! La lumière revient... Les quatre royaumes sont libres, grâce à toi.', c1: '', t1: 0, c2: '', t2: 0 }
 ];
 // energy : 'mana' une réserve, 'lands' des terrains à incliner, 'none' tout est gratuit
-// aim : 'choice' on choisit la carte à attaquer, 'front' la carte en face, 'player' l'adversaire, qui peut bloquer
+// fight : 'card' chaque créature attaque seule, quand on veut ; 'group' toutes ensemble, une fois par tour
+// aim : 'lane' en face ou en biais, et l'adversaire si la place en face est vide ; 'choice' on choisit la carte à attaquer, 'front' la carte en face, 'player' l'adversaire, qui peut bloquer
 // order : qui attaque en premier. 'speed' la carte la plus rapide, 'left' de gauche à droite, 'draw' places tirées au sort
 // quick : la carte la plus rapide frappe la première ; first : qui commence, 'me', 'foe' ou 'draw' au hasard
 // save : 'auto', 'button' ou 'none' ; help : 'first' au premier niveau, 'all' partout, 'none' jamais
 // space : espace du joueur entre deux niveaux ; hide : cartes pas encore gagnées 'back' (cachées), 'show' (visibles), 'none' (pas montrées)
-const RULES = { space: true, hide: 'back', save: 'auto', saveDuel: true, duo: true, net: true, help: 'first', order: 'speed', quick: true, first: 'draw', energy: 'mana', mana: 2, gain: 1, lvlMana: 1, manaMax: 12, keep: true, plays: 0, aim: 'choice', direct: false, place: 'choice', open: false, mode: 'cards', weak: 2, resist: 1, limit: 30, hp: 20, hand: 7, draw: 1, land: 1, crea: 5, block: true, heal: true, fair: true };
+const RULES = { space: true, hide: 'back', save: 'auto', saveDuel: true, duo: true, net: true, help: 'first', order: 'speed', quick: true, first: 'draw', energy: 'mana', mana: 2, gain: 1, lvlMana: 1, manaMax: 12, keep: true, plays: 0, fight: 'card', aim: 'lane', direct: false, place: 'choice', open: false, mode: 'cards', weak: 2, resist: 1, limit: 30, hp: 20, hand: 7, draw: 1, land: 1, crea: 5, block: true, heal: true, fair: true };
 const SPECIAL = { none: 'Aucune', storm: 'Tempête : 1 dégât à toutes les créatures, chaque tour', head: 'L’adversaire commence avec 2 terrains' };
 
 // ---- Moteur du duel. s = camp : 0 le joueur, 1 l'ordinateur ----
 let uid = 1000;
 const nextId = () => ++uid;
 const seenId = (n) => { if (n > uid) uid = n; };
-const make = (c) => ({ ...c, u: ++uid, slot: -1, shield: false, tap: false, sick: false, sleep: false, dmg: 0, up: 0, eq: [], hit: 0, born: false });
+const make = (c) => ({ ...c, u: ++uid, slot: -1, shield: false, tap: false, sick: false, sleep: false, went: false, dmg: 0, up: 0, eq: [], hit: 0, born: false });
 const has = (c, k) => c.kw.includes(k) || c.eq.some((e) => e.kw.includes(k));
 const A = (c) => Math.max(0, c.atk + c.up + c.eq.reduce((n, e) => n + e.atk, 0));
 const L = (c) => c.life + c.up + c.eq.reduce((n, e) => n + e.life, 0);
@@ -270,7 +271,7 @@ const dealFace = (g, side, n, src) => {
   const cs = cover(g, side, 'face'), t = cs.find((x) => x.k.how === 'take'); if (t) { deal(g, side, t.p, n, src, true); t.p.tip = 'Protège'; return 0; }
   return cs.some((x) => x.k.how === 'none') ? 0 : lose(g, side, Math.max(0, n - cs.reduce((m, x) => m + x.k.n, 0)));
 };
-const leave = (g, side, c) => { const p = g.P[side]; p.field = p.field.filter((x) => x !== c); return { ...c, slot: -1, shield: false, tap: false, sick: false, sleep: false, dmg: 0, up: 0, eq: [], hit: 0, tip: '', killer: 0 }; };
+const leave = (g, side, c) => { const p = g.P[side]; p.field = p.field.filter((x) => x !== c); return { ...c, slot: -1, shield: false, tap: false, sick: false, sleep: false, went: false, dmg: 0, up: 0, eq: [], hit: 0, tip: '', killer: 0 }; };
 const resolve = (g, s, a, x, src, t = {}) => {
   if (!condOk(g, s, a, src)) return false;
   const d = ACT[x.do], n = x.n, me = g.P[s], foe = g.P[1 - s]; let l = [], face = x.do === 'dmg' && x.to === 'foe', extra = '';
@@ -306,21 +307,26 @@ const play = (g, s, u, t = {}, slot = -1) => {
   const p = g.P[s], c = p.hand.find((x) => x.u === u); if (!c || !playable(g, s, c)) return false;
   if (c.type !== 'Terrain') g.did = true;
   p.hand = p.hand.filter((x) => x.u !== u); const who = s ? g.name : 'Tu';
-  if (c.type === 'Terrain') { p.land++; if (g.r.energy === 'mana') p.mana = Math.min(g.r.manaMax, p.mana + 1); p.field.push(c); note(g, who + (s ? ' pose ' : ' poses ') + c.name + '.'); return true; }
+  if (c.type === 'Terrain') { p.land++; if (g.r.energy === 'mana') p.mana = Math.min(g.r.manaMax, p.mana + 1); p.field.push(c); note(g, who + (s ? ' pose ' : ' poses ') + c.name + '.'); const ops = trig(g, s, c, 'play', t); if (ops.length) g.q.unshift(...ops, { k: 'sweep' }); return true; }
   pay(g, s, c); p.plays++; note(g, who + (s ? ' joue ' : ' joues ') + c.name + '.');
   if (c.type === 'Objet') find(g, t.mine).eq.push(c); else if (c.type === 'Sort') p.grave.push(c); else { if (c.type === 'Créature') { const f = free(g, s); c.slot = g.r.place === 'random' ? f[Math.floor(Math.random() * f.length)] : g.r.place === 'choice' && f.includes(slot) ? slot : f[0]; } c.sick = !has(c, 'Rapide'); c.born = true; p.field.push(c); }
   g.q.unshift(...trig(g, s, c, 'play', t), { k: 'sweep' }); return true;
 };
-const canAtt = (c) => c.type === 'Créature' && !c.tap && !c.sick && A(c) > 0;
+// Chaque créature attaque seule, quand on veut. Avec des bloqueurs, on attaque toujours ensemble
+const solo = (g) => g.r.fight === 'card' && g.r.aim !== 'player';
+const canAtt = (c) => c.type === 'Créature' && !c.tap && !c.sick && !c.went && A(c) > 0;
 const canBlk = (b, a) => S(a).way === 'normal' && !b.tap && (!has(a, 'Vol') || has(b, 'Vol'));
 // Les cibles permises d'une attaque normale : des créatures, et 'face' pour l'adversaire
-const legal = (g, s, a) => { const l = crea(g.P[1 - s]).filter((c) => left(c) > 0 && (!has(c, 'Vol') || has(a, 'Vol'))), f = l.filter((c) => c.slot === a.slot); if (g.r.aim === 'front') return f.length ? [f[0].u] : ['face']; return [...l.map((c) => c.u), ...(g.r.direct || !l.length || has(a, 'Vol') ? ['face'] : [])]; };
+const legal = (g, s, a) => { const l = crea(g.P[1 - s]).filter((c) => left(c) > 0 && (!has(c, 'Vol') || has(a, 'Vol'))), f = l.filter((c) => c.slot === a.slot); if (g.r.aim === 'front') return f.length ? [f[0].u] : ['face'];
+  // En face ou en biais. Place vide en face : on touche l'adversaire, sauf si une Vigilante la garde
+  if (g.r.aim === 'lane') { const n = l.filter((c) => Math.abs(c.slot - a.slot) < 2); return [...n.map((c) => c.u), ...(g.r.direct || has(a, 'Vol') || !n.some((c) => c.slot === a.slot || has(c, 'Vigilant')) ? ['face'] : [])]; }
+  return [...l.map((c) => c.u), ...(g.r.direct || !l.length || has(a, 'Vol') ? ['face'] : [])]; };
 const autoTgt = (g, s, a) => { const l = legal(g, s, a), cs = l.filter((u) => u !== 'face').map((u) => find(g, u)), face = l.includes('face'), foe = g.P[1 - s]; if (face && A(a) >= (g.r.mode === 'cards' ? foe.deck.length : foe.hp)) return 'face';
   const win = best(cs.filter((c) => kills(g, a, c) && !kills(g, c, a)), (c) => c.cost + A(c)); if (win) return win.u; if (face) return 'face'; const t = best(cs.filter((c) => kills(g, a, c)), (c) => c.cost + A(c)) || best(cs.filter((c) => !kills(g, c, a)), (c) => force(g, A(a), a, c)); return (t || best(cs, (c) => -left(c))).u; };
 // x détruit y, sans être arrêtée avant par une carte plus rapide
 const kills = (g, x, y) => fells(g, x, y) && !(faster(g, y, x) && fells(g, y, x));
 const fells = (g, a, b) => { const n = force(g, A(a), a, b); return n > 0 && (has(a, 'Poison') || n >= left(b)); };
-const combat = (g, s) => { const ops = []; g.att = inOrder(g, g.att); g.att.forEach((u) => { const c = find(g, u); if (!c) return; spend(g, s, toll(g, c)); if (!has(c, 'Vigilant')) c.tap = true; ops.push(...trig(g, s, c, 'attack')); }); g.att.forEach((u) => { const c = find(g, u), k = c && S(c); for (let h = 0; k && h < k.hits; h++) ops.push({ k: 'lunge', s, a: u, b: g.blk[u] || 0, t: g.r.aim !== 'player' && k.way === 'normal' }, { k: k.way === 'normal' ? 'clash' : 'strike', s, a: u, b: g.blk[u] || 0 }, { k: 'sweep' }); }); g.q.unshift(...ops, { k: 'peace' }); };
+const combat = (g, s) => { const ops = []; g.att = inOrder(g, g.att); g.att.forEach((u) => { const c = find(g, u); if (!c) return; spend(g, s, toll(g, c)); c.went = true; if (!has(c, 'Vigilant')) c.tap = true; ops.push(...trig(g, s, c, 'attack')); }); g.att.forEach((u) => { const c = find(g, u), k = c && S(c); for (let h = 0; k && h < k.hits; h++) ops.push(...(h ? [] : [{ k: 'aim', s, a: u }]), { k: 'lunge', s, a: u, b: g.blk[u] || 0, t: g.r.aim !== 'player' && k.way === 'normal' }, { k: k.way === 'normal' ? 'clash' : 'strike', s, a: u, b: g.blk[u] || 0 }, { k: 'sweep' }); }); g.q.unshift(...ops, { k: 'peace' }); };
 const drink = (g, s, x) => { if (has(x, 'Vampire')) gain(g, s, A(x)); };
 const clash = (g, s, au, bu) => {
   const a = find(g, au), b = bu && find(g, bu); if (!a) return;
@@ -339,7 +345,7 @@ const strike = (g, s, au) => {
   back.forEach(([c, m]) => { if (m && !(!left(c) && faster(g, a, c))) deal(g, s, a, m, c); }); drink(g, s, a);
   note(g, a.name + (l.length ? ' frappe ' + (l.length > 2 ? l.length + ' créatures' : l.map((c) => c.name).join(' et ')) + (l.length === 1 ? '.' + l[0].said : '.') : ' frappe') + (lost ? (l.length ? ' ' : '. ') + (s ? 'Tu perds ' : g.name + ' perd ') + unit(g, lost) + ' !' : l.length ? '' : ', mais rien ne passe.'));
 };
-const calm = (g) => { g.go = null; g.hurt = [0, 0]; g.P.forEach((p) => p.field.forEach((c) => { c.hit = 0; c.tip = ''; c.said = ''; c.born = false; })); };
+const calm = (g) => { g.go = null; g.prep = null; g.home = null; g.hurt = [0, 0]; g.P.forEach((p) => p.field.forEach((c) => { c.hit = 0; c.tip = ''; c.said = ''; c.born = false; })); };
 // Enlève les créatures détruites et lance les pouvoirs « Mort », « Détruit une créature » et « Blessée »
 const sweep = (g) => {
   const ops = [], add = (l) => { if (l.length && g.chain++ < 30) ops.push(...l); };
@@ -349,7 +355,7 @@ const sweep = (g) => {
 };
 const start = (g, s) => {
   const p = g.P[s]; g.who = s; g.phase = 'main'; g.fought = false; g.att = []; g.blk = {}; g.chain = 0; p.land = 0; p.plays = 0; g.tgt = {}; g.askT = 0; g.did = false; if (g.r.energy === 'mana') { const inc = g.r.gain + lands(p).length - p.debt; p.debt = 0; p.mana = Math.max(0, Math.min(g.r.manaMax, (g.r.keep ? p.mana : 0) + inc)); } if (s === 0) g.turn++;
-  p.field.forEach((c) => { if (c.sleep) c.sleep = false; else c.tap = false; c.sick = false; }); const dry = g.r.mode === 'hp' && p.deck.length < g.r.draw ? (p.dry = (p.dry || 0) + 1) : 0; draw(g, s, g.r.draw); if (dry) lose(g, s, dry);
+  p.field.forEach((c) => { if (c.sleep) c.sleep = false; else c.tap = false; c.sick = false; c.went = false; }); const dry = g.r.mode === 'hp' && p.deck.length < g.r.draw ? (p.dry = (p.dry || 0) + 1) : 0; draw(g, s, g.r.draw); if (dry) lose(g, s, dry);
   note(g, s ? 'C’est le tour de ' + g.name + '.' : 'À toi de jouer. Tu pioches ' + unit({ r: { mode: 'cards' } }, g.r.draw) + '.'); if (dry) note(g, (s ? g.name + ' n’a plus de pioche et perd ' : 'Ta pioche est vide : tu perds ') + unit(g, dry) + '.');
   // Une partie ne dure jamais sans fin : après 40 tours, chacun perd de plus en plus
   const long = g.two || g.net ? 80 : 40; if (g.turn > long) { lose(g, s, g.turn - long); note(g, 'La partie est longue : tout le monde s’épuise.'); }
@@ -359,7 +365,9 @@ const start = (g, s) => {
 const finish = (g) => { if (g.r.heal) g.P.forEach((p) => p.field.forEach((c) => { c.dmg = 0; })); };
 // ---- Choix de l'ordinateur ----
 // La meilleure place : devant ses cibles, près de ce qu'elle protège
-const spot = (g, s, c) => best(free(g, s), (i) => { const at = { ...c, slot: i }, k = S(c), side = crea(g.P[s]).filter((x) => Math.abs(x.slot - i) === 1); return (k.way === 'normal' ? 0 : aimed(g, s, at, 'foe', k.way, k.only).length * 3) + (c.guard || []).filter((x) => x.who === 'side').length * side.length * 2 + side.reduce((n, x) => n + (x.guard || []).filter((y) => y.who === 'side').length * 2, 0) - Math.abs(i - (g.r.crea - 1) / 2) * 0.3; });
+// Avec « en face et en biais », elle bloque les places dangereuses et profite des places vides
+const front = (g, s, c, i) => { const foes = crea(g.P[1 - s]).filter((x) => left(x) > 0), v = foes.find((x) => x.slot === i), at = { ...c, slot: i }; if (g.r.aim !== 'lane' || g.diff === 'Facile') return 0; if (!v) return A(c) * 0.5; return A(v) * 0.6 + (kills(g, at, v) ? 3 : 0) - (kills(g, v, at) ? 2 : 0); };
+const spot = (g, s, c) => best(free(g, s), (i) => front(g, s, c, i) + (() => { const at = { ...c, slot: i }, k = S(c), side = crea(g.P[s]).filter((x) => Math.abs(x.slot - i) === 1); return (k.way === 'normal' ? 0 : aimed(g, s, at, 'foe', k.way, k.only).length * 3) + (c.guard || []).filter((x) => x.who === 'side').length * side.length * 2 + side.reduce((n, x) => n + (x.guard || []).filter((y) => y.who === 'side').length * 2, 0) - Math.abs(i - (g.r.crea - 1) / 2) * 0.3; })());
 const think = (g, s) => {
   const p = g.P[s], ok = p.hand.filter((c) => playable(g, s, c)), land = ok.find((c) => c.type === 'Terrain' && p.hand.some((x) => x.fam === c.fam && x.pip > lands(p).filter((l) => l.fam === c.fam).length)) || ok.find((c) => c.type === 'Terrain');
   if (land) return { u: land.u };
@@ -377,27 +385,34 @@ const pickAtt = (g, s) => { const foes = crea(g.P[1 - s]).filter((c) => !c.tap),
   return mine.filter((a) => { if (S(a).way !== 'normal') { const l = aimed(g, s, a, 'foe', S(a).way, S(a).only); return !S(a).back || g.diff === 'Difficile' || l.reduce((n, c) => n + force(g, A(c), c, a), 0) < left(a) || l.some((c) => kills(g, a, c)); } if (g.r.aim !== 'player') { const v = autoTgt(g, s, a), c = v !== 'face' && find(g, v); return !c || !kills(g, c, a) || (kills(g, a, c) && g.diff !== 'Facile'); } const bl = g.r.block ? foes.filter((b) => canBlk(b, a)) : []; if (!bl.length) return true; const danger = bl.some((b) => kills(g, b, a)); if (!danger) return true; if (g.diff === 'Facile') return false; return bl.every((b) => !kills(g, b, a) || kills(g, a, b)) && (g.diff === 'Difficile' || mine.length > foes.length); }).map((c) => c.u); };
 const pickBlk = (g, s) => { const free = crea(g.P[s]).filter((c) => !c.tap), out = {}; const total = g.att.reduce((n, u) => n + A(find(g, u)), 0), life = g.r.mode === 'cards' ? g.P[s].deck.length : g.P[s].hp; let danger = total >= life;
   [...g.att].sort((x, y) => A(find(g, y)) - A(find(g, x))).forEach((u) => { const a = find(g, u), can = free.filter((b) => canBlk(b, a)); const b = can.find((x) => !kills(g, a, x) && kills(g, x, a)) || can.find((x) => !kills(g, a, x)) || (g.diff !== 'Facile' && can.find((x) => kills(g, x, a) && x.cost <= a.cost)) || (danger && best(can, (x) => -x.cost)); if (b) { out[u] = b.u; free.splice(free.indexOf(b), 1); } }); return out; };
+// La cible d'une attaque normale : celle qu'on a choisie, sinon la meilleure
+const goal = (g, s, a) => { const l = legal(g, s, a); return l.includes(g.tgt[a.u]) ? g.tgt[a.u] : autoTgt(g, s, a); };
+// Le temps de regarder : plus long quand une créature tombe
+const pause = (g, n) => n + (g.P.some((p) => crea(p).some((c) => left(c) === 0)) ? 700 : 0);
 // Une étape du duel ; renvoie l'attente avant la suivante (ms)
 const tick = (g) => {
   const o = g.q.shift(); if (!o) { g.busy = false; return 0; }
-  if (o.k === 'ab') { calm(g); const ok = resolve(g, o.s, o.a, o.x, o.src, o.t); judge(g); return ok ? 900 : 0; }
-  if (o.k === 'lunge') { const a = find(g, o.a); calm(g); if (!a) return 0; g.go = o; if (S(a).way !== 'normal') { o.ts = aimed(g, o.s, a, 'foe', S(a).way === 'rand' ? 'all' : S(a).way, S(a).only).map((c) => c.u); if (S(a).way !== 'rand' && o.ts.length) o.b = o.ts[0]; note(g, a.name + ' : ' + WAYT[S(a).way].toLowerCase() + '...'); g.log.shift(); return 620; } if (o.t) { const l = legal(g, o.s, a), v = l.includes(g.tgt[o.a]) ? g.tgt[o.a] : autoTgt(g, o.s, a); o.b = v === 'face' ? 0 : v; g.q[0].b = o.b; } const b = o.b && find(g, o.b); note(g, a.name + ' attaque' + (b && o.t ? ' ' + b.name + '...' : b ? ', ' + b.name + ' bloque.' : o.s ? '...' : ' ' + g.name + '...')); g.log.shift(); return 520; }
-  if (o.k === 'clash') { g.go = null; if (!find(g, o.a)) return 0; clash(g, o.s, o.a, o.b); judge(g); return 850; }
-  if (o.k === 'strike') { g.go = null; if (!find(g, o.a)) return 0; strike(g, o.s, o.a); judge(g); return 950; }
-  if (o.k === 'sweep') { sweep(g); judge(g); return 60; }
+  if (o.k === 'ab') { calm(g); const ok = resolve(g, o.s, o.a, o.x, o.src, o.t); judge(g); return ok ? pause(g, 1300) : 0; }
+  // On montre d'abord qui va attaquer qui, puis la carte part
+  if (o.k === 'aim') { const a = find(g, o.a); calm(g); if (!a) return 0; const w = S(a).way, l = w === 'normal' ? (g.r.aim === 'player' ? [] : [goal(g, o.s, a)]) : aimed(g, o.s, a, 'foe', w === 'rand' ? 'all' : w, S(a).only).map((c) => c.u); g.prep = { a: o.a, ts: l, face: l[0] === 'face' }; const v = l.length === 1 && l[0] !== 'face' && find(g, l[0]); note(g, a.name + ' va attaquer' + (v ? ' ' + v.name : l[0] === 'face' ? (o.s ? ' ta pioche'.replace('pioche', g.r.mode === 'cards' ? 'pioche' : 'vie') : ' ' + g.name) : '') + '...'); g.log.shift(); return o.s ? 1300 : 350; }
+  if (o.k === 'lunge') { const a = find(g, o.a); calm(g); if (!a) return 0; g.go = o; if (S(a).way !== 'normal') { o.ts = aimed(g, o.s, a, 'foe', S(a).way === 'rand' ? 'all' : S(a).way, S(a).only).map((c) => c.u); if (S(a).way !== 'rand' && o.ts.length) o.b = o.ts[0]; note(g, a.name + ' : ' + WAYT[S(a).way].toLowerCase() + '...'); g.log.shift(); return 700; } if (o.t) { const v = goal(g, o.s, a); o.b = v === 'face' ? 0 : v; g.q[0].b = o.b; } const b = o.b && find(g, o.b); note(g, a.name + ' attaque' + (b && o.t ? ' ' + b.name + '...' : b ? ', ' + b.name + ' bloque.' : o.s ? '...' : ' ' + g.name + '...')); g.log.shift(); return 700; }
+  if (o.k === 'clash') { g.go = null; if (!find(g, o.a)) return 0; g.home = o; clash(g, o.s, o.a, o.b); judge(g); return pause(g, 1200); }
+  if (o.k === 'strike') { g.go = null; if (!find(g, o.a)) return 0; g.home = o; strike(g, o.s, o.a); judge(g); return pause(g, 1200); }
+  if (o.k === 'sweep') { sweep(g); judge(g); return 120; }
   if (o.k === 'peace') { g.att = []; g.blk = {}; g.tgt = {}; return 0; }
-  if (o.k === 'start') { start(g, o.s); judge(g); if (o.s && !g.over) g.q.push({ k: 'ai' }); return 700; }
-  if (o.k === 'open') { note(g, g.name + ' commence.'); g.q.push({ k: 'ai' }); return 900; }
-  if (o.k === 'ai') { calm(g); const m = think(g, 1); if (m && play(g, 1, m.u, m.t, m.slot)) { g.q.push({ k: 'ai' }); judge(g); return 850; } g.q.push({ k: 'aiatt' }); return 100; }
+  if (o.k === 'start') { start(g, o.s); judge(g); if (o.s && !g.over) g.q.push({ k: 'ai' }); return 1200; }
+  if (o.k === 'open') { note(g, g.name + ' commence.'); g.q.push({ k: 'ai' }); return 1300; }
+  if (o.k === 'ai') { calm(g); const m = think(g, 1), sol = m && g.P[1].hand.find((c) => c.u === m.u).type === 'Terrain'; if (m && play(g, 1, m.u, m.t, m.slot)) { g.q.push({ k: 'ai' }); judge(g); return sol ? 1200 : 1900; } g.q.push({ k: 'aiatt' }); return 100; }
   if (o.k === 'aiatt') {
-    g.att = pickAtt(g, 1); g.q.push({ k: 'aiend' }); if (!g.att.length) return 0;
-    note(g, g.name + ' attaque avec ' + g.att.length + ' créature' + s1(g.att.length) + ' !');
-    const me = g.P[0], can = g.r.block && g.att.some((u) => crea(me).some((b) => canBlk(b, find(g, u)))), quick = me.hand.some((c) => c.type === 'Sort' && has(c, 'Rapide') && playable(g, 0, c));
+    const me = g.P[0];
+    g.att = pickAtt(g, 1); if (solo(g) && g.att.length) { const f = !g.fought; g.fought = true; g.att = inOrder(g, g.att).slice(0, 1); g.q.push({ k: 'aiatt' }); if (!f || !me.hand.some((c) => c.type === 'Sort' && has(c, 'Rapide') && playable(g, 0, c))) { combat(g, 1); return f ? 500 : 250; } } else g.q.push({ k: 'aiend' }); if (!g.att.length) return 0;
+    note(g, g.name + ' attaque' + (solo(g) ? '' : ' avec ' + g.att.length + ' créature' + s1(g.att.length)) + ' !');
+    const can = g.r.block && g.att.some((u) => crea(me).some((b) => canBlk(b, find(g, u)))), quick = me.hand.some((c) => c.type === 'Sort' && has(c, 'Rapide') && playable(g, 0, c));
     if (can || quick) { g.phase = 'block'; g.busy = false; g.msg += can ? ' Choisis une de tes créatures, puis l’attaquant à bloquer.' : ' Tu peux jouer un sort Rapide.'; return 0; }
-    combat(g, 1); return 900;
+    combat(g, 1); return 1000;
   }
   if (o.k === 'aiend') { finish(g); g.q.push({ k: 'start', s: 0 }); return 300; }
   return 0;
 };
 
-export { FAM, TYPES, FAMS, KINDS, AFF, mix, lum, tint, KW, WHEN, COND, s1, FOE, MINE, LOCAL, ACT, PL, FLAT, WAY, WAYT, WHO, SAVE, STRIKE, S, NAMES, onlyText, fits, up1, actText, abText, strikeText, guardText, cardLines, cardText, act, ab, SUB, EXTRA, SPD, FX, fxOf, CARDFX, CARDS, DECKS, RARE, ODDS, slide, LEVELS, RULES, SPECIAL, uid, nextId, seenId, make, has, A, L, speed, left, crea, free, lands, find, avail, spend, toll, canPay, pay, shuffle, unit, note, setup, MIN, size, doneLevels, limitOf, landOf, LOOT, lootOf, fixes, rolls, lootPool, draw1, drawLoot, rewards, noLand, owned, trim, fill, pathTo, pad, shuffled, newGame, swap, newDuo, newNet, newTry, WORTH, fairCost, inOrder, faster, edge, force, mark, judge, lose, gain, draw, near, condOk, best, aimed, picks, targets, wants, steps, auto, trig, cover, deal, dealFace, leave, resolve, playable, play, canAtt, canBlk, legal, autoTgt, kills, fells, combat, drink, clash, strike, calm, sweep, start, finish, spot, think, pickAtt, pickBlk, tick };
+export { FAM, TYPES, FAMS, KINDS, AFF, mix, lum, tint, KW, WHEN, COND, s1, FOE, MINE, LOCAL, ACT, PL, FLAT, WAY, WAYT, WHO, SAVE, STRIKE, S, NAMES, onlyText, fits, up1, actText, abText, strikeText, guardText, cardLines, cardText, act, ab, SUB, EXTRA, SPD, FX, fxOf, CARDFX, CARDS, DECKS, RARE, ODDS, slide, LEVELS, RULES, SPECIAL, uid, nextId, seenId, make, has, A, L, speed, left, crea, free, lands, find, avail, spend, toll, canPay, pay, shuffle, unit, note, setup, MIN, size, doneLevels, limitOf, landOf, LOOT, lootOf, fixes, rolls, lootPool, draw1, drawLoot, rewards, noLand, owned, trim, fill, pathTo, pad, shuffled, newGame, swap, newDuo, newNet, newTry, WORTH, fairCost, inOrder, faster, edge, force, mark, judge, lose, gain, draw, near, condOk, best, aimed, picks, targets, wants, steps, auto, trig, cover, deal, dealFace, leave, resolve, playable, play, solo, canAtt, canBlk, legal, autoTgt, kills, fells, combat, drink, clash, strike, calm, sweep, start, finish, spot, think, pickAtt, pickBlk, tick };

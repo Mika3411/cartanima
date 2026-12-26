@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { charger } from './aide.mjs';
 let q = null; const X = charger((f) => { q = f; return 1; }, () => { q = null; }), ok = (a, m) => { if (!a) throw Error(m); };
 const base = new X.Component().state, copie = (x) => JSON.parse(JSON.stringify(x)), rate = (x) => { try { X.lireProjet(x, base); return false; } catch { return true; } };
@@ -24,4 +25,7 @@ for (const x of [null, 3, [], {}, { cards: [] }, { ...X.packProjet(base), cards:
 // un jeu déjà créé reçoit les images de son modèle, sans toucher à celles de l'auteur
 { const p = X.lireProjet(copie(X.packProjet(base)), base), m = copie(X.packProjet(p)); m.cards.forEach((c) => { c.img = 'images/x.webp'; }); m.levels[0].board = { ...m.levels[0].board, fond: m.levels[0].board.bg, bg: 'mine', img: 'images/p.webp' }; m.decks[0].fond = m.decks[0].back; m.decks[0].back = 'mine'; m.decks[0].backImg = 'images/d.webp';
   p.cards[0].img = 'data:image/png;base64,AA'; const r = X.ajouterImages(p, m); ok(r.cards[0].img.startsWith('data:') && r.cards[1].img === 'images/x.webp' && r.levels[0].board.img === 'images/p.webp' && r.decks[0].backImg === 'images/d.webp', 'images du modèle'); }
+// un modèle amélioré : les règles changent, ce que l'auteur a changé reste
+{ const m = (f) => X.lireProjet(JSON.parse(fs.readFileSync(new URL('../public/modeles/' + f + '.json', import.meta.url))).projet, base), avant = m('lune-avant'), neuf = m('lune'), s = copie(X.packProjet(avant)); s.cards[4].name = 'Mon loup'; s.cards[4].atk = 9; s.levels[1].before = 'À moi'; s.decks[1].list = { 1: 20 };
+  const r = X.majModele(s, avant, neuf); ok(r.cards[4].name === 'Mon loup' && r.cards[4].atk === 9 && r.levels[1].before === 'À moi' && r.decks[1].list[1] === 20 && Object.keys(r.decks[1].list).length === 1, 'choix gardés'); ok(r.rules.aim === 'lane' && !r.rules.keep && r.cards[0].abs.length === 1 && r.levels[2].diff === 'Difficile' && JSON.stringify(r.decks[4].list) === JSON.stringify(neuf.decks[4].list), 'modèle mis à jour'); }
 console.log('projet OK');

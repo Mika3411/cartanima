@@ -78,3 +78,12 @@ export function ajouterImages(s, modele) {
     }),
   };
 }
+
+// Met à jour un jeu créé depuis un modèle : ce que l'auteur n'a pas touché (pareil qu'avant) prend la nouvelle valeur, le reste ne bouge pas.
+const net = (x) => (Array.isArray(x) ? x.map(net) : isObj(x) ? Object.fromEntries(Object.keys(x).filter((k) => k !== 'fond' && x[k] !== undefined && x[k] !== '').sort().map((k) => [k, net(x[k])])) : x);
+const pareil = (a, b) => JSON.stringify(net(a)) === JSON.stringify(net(b));
+const fusion = (mien, avant, neuf) => { const r = { ...mien }; for (const k of new Set([...Object.keys(avant), ...Object.keys(neuf)])) if (pareil(mien[k], avant[k]) && !pareil(mien[k], neuf[k])) r[k] = neuf[k]; return r; };
+export function majModele(s, avant, neuf) {
+  const x = { ...s, ...ajouterImages(s, neuf) }, liste = (k) => [...x[k].map((y) => { const a = avant[k].find((z) => z.id === y.id), n = neuf[k].find((z) => z.id === y.id); return a && n ? fusion(y, a, n) : y; }), ...neuf[k].filter((n) => !avant[k].some((a) => a.id === n.id) && !x[k].some((y) => y.id === n.id))];
+  return { cards: liste('cards'), decks: liste('decks'), levels: liste('levels'), rules: fusion(x.rules, avant.rules, neuf.rules) };
+}

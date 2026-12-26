@@ -2,7 +2,7 @@
 import { DCLogic } from './moteur-affichage.js';
 import * as local from '../stockage.js';
 import { fill } from '../jeu/moteur.js';
-import { PROJET, ajouterImages, jeuExemple, jeuVide, lireParties, lireProjet, packParties, packProjet, reserveIds } from '../jeu/projet.js';
+import { PROJET, jeuExemple, majModele, jeuVide, lireParties, lireProjet, packParties, packProjet, reserveIds } from '../jeu/projet.js';
 import { ficheAuteur, nomFichier, pageDuJeu, telecharger } from '../partage.js';
 
 const memo = { lire: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch { /* navigation privée */ } } };
@@ -43,6 +43,8 @@ export class Atelier extends DCLogic {
     const compte = this.state.compte;
     this.setState({ ...this.vierge(), ...p, ...pl, pid: fiche.id, etat: compte && fiche.sync === fiche.when ? 'ligne' : 'ok', sel: p.cards[0].id, lev: p.levels[0].id, deck: p.decks[0].id, kin: { k: 'fam', id: p.fams[0].id }, duo: { ...base.duo, d: [p.decks[0].id, p.decks[0].id] }, mine: fill(p, {}, p.decks[0].list, p.rules.limit) });
     this.open(0);
+    // On charge les images du jeu à l'avance : elles s'affichent d'un coup
+    if (typeof Image !== 'undefined' && !window.CARTANIMA_IMAGES) this.avance = this.imagesDe(p).map((src) => { const i = new Image(); i.src = src; return i; });
     // Le joueur retrouve sa dernière partie
     const i = pl.saves.reduce((b, v, k) => (v && (b < 0 || (v.when || 0) > (pl.saves[b].when || 0)) ? k : b), -1); if (i >= 0) this.load(i);
     this.setState({ tab, note: '' });
@@ -52,7 +54,7 @@ export class Atelier extends DCLogic {
   async ouvrirJeu(id) {
     try {
       const x = await local.lire(id); if (!x.projet) throw new Error('Ce jeu est introuvable.');
-      this.ouvrir(x.fiche, x.projet, x.parties); pas.set(id);
+      this.ouvrir(x.fiche, x.projet, x.parties); pas.set(id); if (x.fiche.modele) this.ameliorer(x.fiche);
     } catch (e) { this.setState({ note: e.message || 'Ce jeu ne s’ouvre pas.' }); }
   }
 
@@ -65,14 +67,23 @@ export class Atelier extends DCLogic {
   async ouvrirModele(liste) {
     const nom = new URLSearchParams(location.search).get('modele'); if (!nom || !/^[a-z0-9-]+$/.test(nom)) return;
     history.replaceState(null, '', location.pathname); const deja = liste.find((f) => f.modele === nom);
+    if (deja) { await this.ouvrirJeu(deja.id); return; }
+    try { const m = await this.modele(nom); await this.creerEtOuvrir(m.projet, { modele: nom, modeleV: m.v }); } catch { this.setState({ note: 'Ce jeu tout prêt est introuvable.' }); }
+  }
+  async modele(nom) { const r = await fetch('modeles/' + nom + '.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(); return r.json(); }
+  // Un jeu tout prêt a été amélioré depuis : on met à jour ce que l'auteur n'a pas changé
+  async ameliorer(fiche) {
     try {
-      const r = await fetch('modeles/' + nom + '.json'); if (!r.ok) throw new Error(); const { projet } = await r.json();
-      if (deja) {
-        await this.ouvrirJeu(deja.id);
-        // après l'affichage du jeu, pour que ces images soient vues comme un changement et enregistrées
-        this.setState({}, () => this.setState((s) => { const n = ajouterImages(s, projet); return Object.keys(n).some((k) => JSON.stringify(n[k]) !== JSON.stringify(s[k])) ? n : null; }));
-      } else await this.creerEtOuvrir(projet, { modele: nom });
-    } catch { this.setState({ note: 'Ce jeu tout prêt est introuvable.' }); }
+      const m = await this.modele(fiche.modele); if (!m.v || (fiche.modeleV || 0) >= m.v) return;
+      const [avant, neuf] = [(await this.modele(fiche.modele + '-avant')).projet, m.projet].map((p) => lireProjet(p, this.neuf()));
+      if (this.state.pid !== fiche.id) return;
+      this.fiche = { ...this.fiche, modeleV: m.v };
+      this.setState((s) => majModele(s, avant, neuf), () => {
+        const { saves, tab } = this.state, i = saves.reduce((b, v, k) => (v && (b < 0 || (v.when || 0) > (saves[b].when || 0)) ? k : b), -1);
+        if (i >= 0) this.load(i); else this.open(0);
+        this.setState({ tab, note: 'Ce jeu a été amélioré. Tes changements sont gardés.' });
+      });
+    } catch { /* pas de réseau : ce sera pour la prochaine fois */ }
   }
   async creerEtOuvrir(projet, extra) { try { const [f, p] = await this.creer(projet, extra); this.ouvrir(f, p, null); pas.set(f.id); } catch (e) { this.setState({ note: e.message }); } }
 

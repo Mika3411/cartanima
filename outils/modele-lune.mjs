@@ -10,7 +10,7 @@ const C = 'Créature', S = 'Sort', E = 'Enchantement', O = 'Objet', T = 'Terrain
 const garde = (who, how, n = 1, only = '') => ({ guard: [{ who, only, how, n }] });
 
 const cards = [
-  carte(1, 'Sentier des bois', T, T, 'Forêt', 0, 0, 0, 9, 1), carte(2, 'Plage du soir', T, T, 'Eau', 0, 0, 0, 10, 1), carte(3, 'Colline rouge', T, T, 'Feu', 0, 0, 0, 8, 1), carte(4, 'Marais endormi', T, T, 'Ombre', 0, 0, 0, 11, 1),
+  carte(1, 'Sentier des bois', T, T, 'Forêt', 0, 0, 0, 9, 1, [], [ab('play', 'gain', 1)]), carte(2, 'Plage du soir', T, T, 'Eau', 0, 0, 0, 10, 1, [], [ab('play', 'shield-choice', 1)]), carte(3, 'Colline rouge', T, T, 'Feu', 0, 0, 0, 8, 1, [], [ab('play', 'dmg-rand', 1)]), carte(4, 'Marais endormi', T, T, 'Ombre', 0, 0, 0, 11, 1, [], [ab('play', 'drain-foe', 1)]),
   // Les bois
   carte(5, 'Loup hurleur', C, 'Bête', 'Forêt', 2, 2, 2, 16, 1, [], [ab('attack', 'boost-self', 1, 'side')], { fx: ['claw'], spd: 4 }),
   carte(6, 'Champignon rieur', C, 'Esprit', 'Forêt', 2, 1, 3, 2, 1, [], [ab('play', 'gain', 2)], { fx: ['star'], spd: 2 }),
@@ -43,17 +43,17 @@ const cards = [
 
 const decks = [
   { id: 1, back: 'star', name: 'Mon deck de départ', list: { 1: 8, 3: 8, 5: 3, 6: 3, 7: 2, 9: 2, 16: 3, 17: 3, 20: 2, 27: 1, 28: 1 } },
-  { id: 2, back: 'leaf', name: 'La meute', list: { 1: 13, 5: 4, 6: 3, 7: 3, 9: 1, 8: 1 } },
-  { id: 3, back: 'wave', name: 'Le bal des méduses', list: { 2: 14, 11: 4, 13: 3, 12: 2, 15: 3, 14: 2 } },
-  { id: 4, back: 'flame', name: 'La bande des braises', list: { 3: 14, 16: 4, 17: 3, 18: 2, 20: 2, 21: 2, 27: 2 } },
-  { id: 5, back: 'eye', name: 'Le manoir hanté', list: { 4: 13, 24: 3, 23: 4, 22: 4, 25: 3, 26: 1, 29: 1 } },
-  { id: 6, back: 'moon', name: 'Le nid de la nuit', list: { 4: 13, 22: 4, 23: 3, 24: 3, 25: 3, 26: 2, 29: 1 } },
+  { id: 2, back: 'leaf', name: 'La meute', list: { 1: 12, 5: 4, 6: 4, 7: 4, 8: 3, 9: 3, 10: 2, 27: 1, 28: 2 } },
+  { id: 3, back: 'wave', name: 'Le bal des méduses', list: { 2: 12, 11: 4, 13: 4, 12: 4, 15: 3, 14: 3, 18: 1, 27: 2, 28: 1 } },
+  { id: 4, back: 'flame', name: 'La bande des braises', list: { 3: 14, 16: 4, 17: 4, 18: 4, 19: 2, 20: 4, 21: 2, 27: 3, 28: 1 } },
+  { id: 5, back: 'eye', name: 'Le manoir hanté', list: { 4: 14, 24: 4, 23: 4, 22: 4, 25: 4, 26: 3, 17: 3, 27: 2, 28: 2 } },
+  { id: 6, back: 'moon', name: 'Le nid de la nuit', list: { 4: 15, 22: 4, 23: 4, 24: 3, 25: 4, 26: 4, 18: 3, 20: 2, 27: 2, 29: 2 } },
 ];
 
 const vue = (a, fam, text, move = 'zoom') => ({ a, fam, text, move }), odds = { 1: 65, 2: 30, 3: 5, 0: 0 };
 const niveau = (id, name, foe, fam, a, deck, diff, prize, loot, board, music, before, after, c1, slides, special = 'none') => ({ id, name, foe, fam, a, deck, diff, special, prize, grow: 4, loot: { odds, ...loot }, cine: { on: true, kind: 'slides', slides }, board, music, before, after, c1, t1: c1 ? id + 1 : 0, c2: '', t2: 0 });
 const levels = [
-  niveau(1, 'Le bois sans lumière', 'Croc-Gris', 'Forêt', 16, 2, 'Facile', 8, { mode: 'both', n: 2, from: 'all' }, { bg: 'field' }, 'calm',
+  niveau(1, 'Le bois sans lumière', 'Croc-Gris', 'Forêt', 16, 2, 'Normal', 8, { mode: 'both', n: 2, from: 'all' }, { bg: 'field' }, 'calm',
     'Cette nuit, la Lune a disparu ! Sans elle, ma meute ne sait plus chanter. C’est toi, le voleur ?',
     'Tu te bats trop bien pour un voleur. J’ai vu une lueur filer vers la plage. Va vite !', 'Courir vers la plage',
     [vue(34, 'Ombre', 'Il fait noir dans le bois. Personne ne voit plus son chemin.'), vue(16, 'Forêt', 'Croc-Gris renifle le sable de lune sur les feuilles.', 'pan')]),
@@ -61,11 +61,11 @@ const levels = [
     'Chut ! Tu déranges mon bal. Sans Lune, il n’y a plus de marée. Gagne contre moi, et je t’aiderai.',
     'Bien dansé ! Un renard est passé ici. Il portait un grand sac qui brillait.', 'Suivre le renard',
     [vue(4, 'Eau', 'La marée revient un peu et pousse ton bateau.', 'pan'), vue(35, 'Ombre', 'Au bout du chemin, une colline fume dans le soir.')]),
-  niveau(3, 'La colline des braises', 'Rouquin le malin', 'Feu', 12, 4, 'Normal', 18, { mode: 'both', n: 2, from: 'all' }, { bg: 'lava' }, 'forge',
+  niveau(3, 'La colline des braises', 'Rouquin le malin', 'Feu', 12, 4, 'Difficile', 18, { mode: 'both', n: 2, from: 'all' }, { bg: 'lava' }, 'forge',
     'Mon sac ? Quel sac ? Il ne brille pas du tout ! Si tu veux regarder dedans, il faut me battre.',
     'D’accord, d’accord ! J’ai porté la Lune jusqu’au vieux manoir. On m’a payé en fromage.', 'Aller au manoir',
     [vue(14, 'Feu', 'Une comète passe. Dans le sac, il ne reste que de la poussière de lune.', 'shake'), vue(40, 'Ombre', 'Loin derrière, une tour violette s’allume.', 'fade')]),
-  niveau(4, 'Le manoir qui rit', 'Hihi le fantôme', 'Ombre', 7, 5, 'Normal', 25, { mode: 'both', n: 2, from: 'all' }, { bg: 'crypt', shape: 'zig' }, 'fete',
+  niveau(4, 'Le manoir qui rit', 'Hihi le fantôme', 'Ombre', 7, 5, 'Difficile', 25, { mode: 'both', n: 2, from: 'all' }, { bg: 'crypt', shape: 'zig' }, 'fete',
     'Hihihi ! La Lune ? Je l’ai cachée dans un placard. Ou au grenier. Ou pas ! On joue ?',
     'Oh, j’ai perdu ! La Lune est tout en haut, dans le nid de Dame Hulotte. C’est elle qui la voulait.', 'Monter au nid',
     [vue(7, 'Ombre', 'Hihi traverse le mur et te montre l’escalier.', 'pan'), vue(23, 'Ombre', 'Plus tu montes, plus le ciel est noir.', 'fade')]),
@@ -83,5 +83,6 @@ decks.forEach((d, i) => { const f = image('dos', i + 1); if (f) Object.assign(d,
 levels.forEach((l, i) => { l.img = image('adversaire', i + 1); const f = image('plateau', i + 1); if (f) Object.assign(l.board, { fond: l.board.bg, bg: 'mine', img: f }); l.cine.slides.forEach((d) => { d.img = image('cinematique', ++vues); }); });
 
 const noms = { Feu: 'Braises', Forêt: 'Bois', Eau: 'Marée', Ombre: 'Nuit' };
-const projet = { title: 'Qui a volé la Lune ?', cards, decks, levels, rules: { ...RULES, net: false }, fams: FAMS.map((f) => ({ ...f, name: noms[f.id] || f.name })), kinds: KINDS, aff: AFF, fonts: { name: 'fredoka', text: 'inter' }, easy: true };
-fs.writeFileSync(new URL('../public/modeles/lune.json', import.meta.url), JSON.stringify({ app: 'cartanima', version: 1, projet }));
+const projet = { title: 'Qui a volé la Lune ?', cards, decks, levels, rules: { ...RULES, keep: false, net: false }, fams: FAMS.map((f) => ({ ...f, name: noms[f.id] || f.name })), kinds: KINDS, aff: AFF, fonts: { name: 'fredoka', text: 'inter' }, easy: true };
+// Le jeu tel qu'il était avant : sert à mettre à jour les copies déjà créées sans toucher aux choix de l'auteur (lune-avant.json)
+fs.writeFileSync(new URL('../public/modeles/lune.json', import.meta.url), JSON.stringify({ app: 'cartanima', version: 1, v: 3, projet }));
